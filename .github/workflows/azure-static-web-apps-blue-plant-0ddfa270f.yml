@@ -1,0 +1,98 @@
+name: Azure Static Web Apps CI/CD
+# ------------------------------------------------------------
+# GitHub Actions Workflow: Build and Deploy Azure Static Web App
+# ------------------------------------------------------------
+# This workflow builds and deploys a frontend application
+# to Azure Static Web Apps.
+#
+# It runs on:
+# 1. Pushes to the `main` branch
+# 2. Pull requests targeting `main`
+#
+# For pull requests:
+# - A preview environment is created on open/update
+# - The preview environment is deleted when the PR is closed
+# ------------------------------------------------------------
+
+on:
+  # Trigger workflow when code is pushed to the main branch
+  push:
+    branches:
+      - main
+
+  # Trigger workflow for pull request events on main
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches:
+      - main
+
+jobs:
+  # ------------------------------------------------------------
+  # Job: Build and Deploy
+  # ------------------------------------------------------------
+  # Runs when:
+  # - Code is pushed to main
+  # - A pull request is opened, updated, or reopened
+  #
+  # Does NOT run when a pull request is closed
+  # ------------------------------------------------------------
+  build_and_deploy_job:
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')
+    runs-on: ubuntu-latest
+    name: Build and Deploy Job
+
+    steps:
+      # Checkout repository source code
+      - uses: actions/checkout@v3
+        with:
+          submodules: true   # Fetch git submodules if present
+          lfs: false         # Disable Git LFS
+
+      # Build and deploy the application to Azure Static Web Apps
+      - name: Build And Deploy
+        id: builddeploy
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          # Azure Static Web Apps deployment token
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_BLUE_PLANT_0DDFA270F }}
+
+          # GitHub token for PR comments and integrations
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+
+          # Upload action triggers build and deployment
+          action: "upload"
+
+          # Path to the frontend application source code
+          app_location: "./frontend"
+
+          # API backend path (not used in this project)
+          api_location: ""
+
+          # Directory where the build output is generated
+          output_location: "dist"
+
+  # ------------------------------------------------------------
+  # Job: Close Pull Request
+  # ------------------------------------------------------------
+  # Runs ONLY when a pull request is closed.
+  #
+  # This job removes the Azure Static Web Apps
+  # preview environment created for the PR.
+  # ------------------------------------------------------------
+  close_pull_request_job:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    name: Close Pull Request Job
+
+    steps:
+      # Close the preview environment for the pull request
+      - name: Close Pull Request
+        id: closepullrequest
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          # Azure Static Web Apps deployment token
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_BLUE_PLANT_0DDFA270F }}
+
+          # Close action removes the PR preview environment
+          action: "close"
+
